@@ -7,12 +7,14 @@ History:
          2026-11-17  (still 1.1) Wider label bitsets: label_words W = 1/2/4/'auto' (up to 63/127/255 labels, so
                      254-region SAM partitions fit), configurable penalty guide_alpha (number or 'hard') and
                      guide_eps, penalty dtype fix (TO_DO T1).
+         2026-12-15  (still 1.1) The label bitset is the cluster field mask_bits again, as in v1 but with four
+                     words instead of one; it was a separate array (sig). Same trees.
 
 Bump __version__ and add a line above whenever shap_bpt/bpt.pyx or shap_bpt/shap_bpt.py changes, then rebuild
 the extension on each CPU type (ARM and x86).
 """
 __version__ = '1.1'
-__release_name__ = 'ShapBPT with SAM guidance 1.1 (wider label bitsets, configurable penalty), updated 2026-12-02'
+__release_name__ = 'ShapBPT with SAM guidance 1.1 (wider label bitsets, configurable penalty), updated 2026-12-15'
 
 
 def build_info():

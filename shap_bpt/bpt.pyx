@@ -37,13 +37,8 @@ cdef inline int popcount64(uint64_t x):
     x = (x + (x >> 4)) & <uint64_t>0x0F0F0F0F0F0F0F0F
     return <int>((x * <uint64_t>0x0101010101010101) >> 56)
 
-cdef inline void set_label_bit(uint64_t* sig, size_t cluster, int words, cnp.int64_t label):
-    # Cast to uint64 before shifting: a shift in the label map's own dtype would drop high labels.
-    sig[cluster * words + <size_t>(label >> 6)] |= (<uint64_t>1) << (label & 63)
-
-
 def label_bit_position(label):
-    """(word, bit) of a partition label in a cluster signature."""
+    """(word, bit) of a partition label in a cluster's mask_bits."""
     label = int(label)
     if label < 0:
         raise ValueError('labels must be >= 0')
@@ -237,6 +232,10 @@ cdef inline double harmonic_mean(double r1, double r2):
 
 ctypedef unsigned int cluster_t
 
+# 64-bit words of mask_bits: labels 0 .. 64*MASK_WORDS-1 (0-255) fit.
+cdef enum:
+    MASK_WORDS = 4
+
 cdef struct cluster_descr:
     uint8_t minR, maxR
     uint8_t minG, maxG
@@ -247,6 +246,8 @@ cdef struct cluster_descr:
     uint32_t perimeter
     cluster_t root
     int adjnext
+    # SAM guidance: the partition labels (masks) present in the cluster, one bit per label.
+    uint64_t mask_bits[MASK_WORDS]
 ctypedef cluster_descr cluster_descr_t
 
 
@@ -288,10 +289,9 @@ cdef class BinaryPartitionTreeBuilder:
     # Adjacency heap for fast merge
     cdef reverse_heap_t heap
     
-    # SAM guidance: each cluster carries the set of partition labels it contains, as LW 64-bit words.
-    cdef object prebuilt_partitions
-    cdef uint64_t* sig            # N * LW words; NULL without a partition
-    cdef int LW                   # label words: labels 0 .. 64*LW-1 are allowed
+    # SAM guidance: clst[c].mask_bits holds the set of partition labels of cluster c.
+    cdef object prebuilt_partitions  # H x W label map (int64), or None
+    cdef int LW                   # words of mask_bits in use: labels 0 .. 64*LW-1; 0 without a partition
     cdef double guide_alpha       # penalty exponent: priority *= (|L| + eps) ** alpha
     cdef double guide_eps
     cdef bint guide_hard          # alpha -> infinity: merge by |L| first, BPT score second
@@ -313,7 +313,6 @@ cdef class BinaryPartitionTreeBuilder:
         """Defaults: as many 64-bit words as the labels need (one, as in v1, for labels < 64), priority * (|L| + 1) ** 2.
 
         With labels < 64 the defaults reproduce the v1 builder exactly."""
-        self.sig = NULL
         self.LW = 0
         self.min_base_priority = INFINITY
         self.max_base_priority = 0.0
@@ -339,7 +338,7 @@ cdef class BinaryPartitionTreeBuilder:
             top = int(labels.max()) if labels.size else 0
             if label_words == 'auto':
                 words = max(1, -(-(top + 1) // 64))
-                if words > 4:
+                if words > MASK_WORDS:
                     raise ValueError(f'label {top} needs {words} words; at most 4 (labels < 256) are supported')
             elif label_words in (1, 2, 4):
                 words = int(label_words)
@@ -371,7 +370,7 @@ cdef class BinaryPartitionTreeBuilder:
         self.clst = <cluster_descr_t*> PyMem_Malloc(self.N * sizeof(cluster_descr_t))
         # initialize unitary clusters
         cdef size_t x, y, i
-        #TODO: initialize mask_bits
+        cdef int w
         for i in range(self.U):
             y = i // self.W
             x = i % self.W
@@ -388,22 +387,22 @@ cdef class BinaryPartitionTreeBuilder:
             self.clst[i].area = 1
             self.clst[i].perimeter = 4 
             self.clst[i].adjnext = -1
+            for w in range(MASK_WORDS):
+                self.clst[i].mask_bits[w] = 0
         self.TC = self.U
         
         cdef cluster_t c0
-        cdef size_t k
+        cdef cnp.int64_t label
         cdef cnp.int64_t[:, ::1] label_view
         if self.prebuilt_partitions is not None:
-            self.sig = <uint64_t*> PyMem_Malloc(self.N * self.LW * sizeof(uint64_t))
-            if self.sig == NULL:
-                raise MemoryError('label bitsets')
-            for k in range(<size_t>self.N * self.LW):
-                self.sig[k] = 0
+            # Each pixel starts with one bit: the label of its SAM region.
             label_view = self.prebuilt_partitions
             for x0 in range(<size_t>self.W):
                 for y0 in range(<size_t>self.H):
                     c0 = <cluster_t>(y0*self.W + x0)
-                    set_label_bit(self.sig, c0, self.LW, label_view[y0, x0])
+                    label = label_view[y0, x0]
+                    # Word label // 64, bit label % 64. The 1 must be uint64: a plain 1 << label overflows.
+                    self.clst[c0].mask_bits[label >> 6] = (<uint64_t>1) << (label & 63)
 
         # allocate non-unitary cluster branching descriptors
         self.branches = <cluster_t[2]*> PyMem_Malloc((self.N - self.U) * sizeof(cluster_t[2]))
@@ -457,7 +456,6 @@ cdef class BinaryPartitionTreeBuilder:
         PyMem_Free(self.clst) ;      self.clst = NULL
         PyMem_Free(self.branches) ;  self.branches = NULL
         PyMem_Free(self.adjs) ;      self.adjs = NULL
-        PyMem_Free(self.sig) ;       self.sig = NULL
         reverse_heap_deallocate(&self.heap)
 
 
@@ -589,9 +587,8 @@ cdef class BinaryPartitionTreeBuilder:
 
         # The merged cluster contains the labels of both parts.
         cdef int w
-        if self.sig != NULL:
-            for w in range(self.LW):
-                self.sig[<size_t>cAB * self.LW + w] = self.sig[<size_t>cA * self.LW + w] | self.sig[<size_t>cB * self.LW + w]
+        for w in range(MASK_WORDS):
+            self.clst[cAB].mask_bits[w] = self.clst[cA].mask_bits[w] | self.clst[cB].mask_bits[w]
 
         # make cAB the root of both cA and cB
         assert self.clst[cA].root==cA and self.clst[cB].root==cB # cA and cB are root nodes
@@ -703,9 +700,9 @@ cdef class BinaryPartitionTreeBuilder:
         cdef int union_count = 0
         cdef int w
         cdef uint64_t merged_bits
-        if self.sig != NULL:
+        if self.prebuilt_partitions is not None:
             for w in range(self.LW):
-                merged_bits = self.sig[<size_t>cl0 * self.LW + w] | self.sig[<size_t>cl1 * self.LW + w]
+                merged_bits = self.clst[cl0].mask_bits[w] | self.clst[cl1].mask_bits[w]
                 if w == 0 and not self.count_unassigned:
                     merged_bits &= ~(<uint64_t>1)  # label 0 (unassigned) is not a SAM region
                 union_count += popcount64(merged_bits)
@@ -877,7 +874,7 @@ cdef class BinaryPartitionTreeBuilder:
         if score > self.max_base_priority:
             self.max_base_priority = score
 
-        if self.sig != NULL:
+        if self.prebuilt_partitions is not None:
             if self.guide_hard:
                 # alpha -> infinity, lexicographically: fewer labels always first, BPT score breaks ties.
                 assert log1p(score) < 1e6
@@ -888,11 +885,11 @@ cdef class BinaryPartitionTreeBuilder:
 
 
     def cluster_signature(self, cluster_t cl):
-        """The label bitset of a cluster, as LW Python ints (word 0 holds labels 0-63)."""
-        if self.sig == NULL:
+        """The mask_bits of a cluster, as LW Python ints (word 0 holds labels 0-63)."""
+        if self.prebuilt_partitions is None:
             return ()
         assert cl < self.N
-        return tuple(int(self.sig[<size_t>cl * self.LW + w]) for w in range(self.LW))
+        return tuple(int(self.clst[cl].mask_bits[w]) for w in range(self.LW))
 
     @property
     def label_words(self):

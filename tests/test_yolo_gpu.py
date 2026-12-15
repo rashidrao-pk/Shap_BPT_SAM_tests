@@ -47,6 +47,16 @@ def test_letterbox_geometry_matches_ultralytics(shape):
     assert (height + top + bottom, width + left + right) == expected
 
 
+@pytest.mark.parametrize('old, new', [((333, 500), (426, 640)), ((900, 1200), (480, 640)), ((500, 375), (640, 480)),
+                                      ((960, 1280), (480, 640))])
+def test_byte_resize_matches_opencv(old, new):
+    cv2 = pytest.importorskip('cv2')
+    image = np.random.default_rng(0).integers(0, 256, (*old, 3), dtype=np.uint8)
+    expected = cv2.resize(image, new[::-1], interpolation=cv2.INTER_LINEAR).astype(int)
+    actual = yolo_gpu.resize_bytes(torch.from_numpy(image.transpose(2, 0, 1)[None]), *new)[0].numpy().transpose(1, 2, 0)
+    np.testing.assert_array_equal(actual, expected)
+
+
 def test_signature_ignores_the_pipeline():
     from all_methods import comparison_signature
     args = dict(max_evals=10, explain_all=True)
@@ -80,7 +90,61 @@ def test_masked_scores_match_the_default_path(yolo, tmp_path, background):
     np.testing.assert_allclose(predictor.predict_images([image, image])[1], default(np.ones((1, *image.shape[:2]), bool))[0], atol=1e-4)
 
 
+@pytest.mark.parametrize('size', [(640, 427), (500, 333)])
+def test_follows_versions_that_convert_floats_to_bytes(yolo, tmp_path, monkeypatch, size):
+    """Ultralytics 8.4 truncates floating-point images, such as those with a blurred background, to uint8."""
+    from PIL import Image
+    from ultralytics.data.loaders import LoadPilAndNumpy
+    od, model = yolo
+    original = LoadPilAndNumpy._single_check
+
+    def check(im, *args):
+        return original(im.astype(np.uint8) if isinstance(im, np.ndarray) and im.dtype.kind == 'f' else im, *args)
+    monkeypatch.setattr(LoadPilAndNumpy, '_single_check', staticmethod(check))
+    path = tmp_path / 'image.jpg'
+    Image.open(ROOT / 'data/sample_images/truck.jpg').convert('RGB').resize(size).save(path)
+    image, _, backgrounds, _ = od.load_image(path, torch.device('cpu'), bg_type='full')
+    default = od.make_predict_yolo_masked(model, image, backgrounds)
+    default(np.ones((1, *image.shape[:2]), bool))
+    predictor, message = yolo_gpu.build(model, image, backgrounds, default)
+    assert predictor is not None, message
+    assert predictor.truncate and predictor.byte_images
+    assert predictor.difference(default, seed=1) < yolo_gpu.TOLERANCE
+
+
 def test_a_difference_keeps_the_default_path(yolo, monkeypatch):
-    monkeypatch.setattr(yolo_gpu, 'DevicePredictor', lambda *a: SimpleNamespace(difference=lambda reference: .5, device='cpu'))
+    monkeypatch.setattr(yolo_gpu, 'DevicePredictor', lambda *a: SimpleNamespace(difference=lambda reference: .5))
     predictor, message = yolo_gpu.build(None, None, None, None)
     assert predictor is None and 'off' in message
+
+
+def test_works_with_the_names_of_ultralytics_8_4(yolo, tmp_path):
+    """8.4 has no args.half (now quantize) and no network.pt (now network.format)."""
+    from PIL import Image
+    od, model = yolo
+    path = tmp_path / 'image.jpg'
+    Image.open(ROOT / 'data/sample_images/truck.jpg').convert('RGB').resize((640, 427)).save(path)
+    image, _, backgrounds, _ = od.load_image(path, torch.device('cpu'))
+    default = od.make_predict_yolo_masked(model, image, backgrounds)
+    default(np.ones((1, *image.shape[:2]), bool))
+    real = model.predictor
+
+    class Network:
+        format, fp16, end2end, stride = 'pt', False, False, 32
+
+        def __call__(self, images):
+            return real.model(images)
+
+    args = SimpleNamespace(**{key: value for key, value in vars(real.args).items() if key != 'half'}, quantize=None)
+    new = SimpleNamespace(predictor=SimpleNamespace(args=args, model=Network(), device=real.device, imgsz=real.imgsz))
+    predictor, message = yolo_gpu.build(new, image, backgrounds, default)
+    assert predictor is not None, message
+    assert 'NMS IoU' in message
+
+
+def test_an_unexpected_error_falls_back(monkeypatch):
+    def fail(*args):
+        raise AttributeError('renamed setting')
+    monkeypatch.setattr(yolo_gpu, 'DevicePredictor', fail)
+    predictor, message = yolo_gpu.build(None, None, None, None)
+    assert predictor is None and 'renamed setting' in message

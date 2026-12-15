@@ -2161,7 +2161,8 @@ def run(args):
         failures_path.write_text(json.dumps(failures, indent=2), encoding="utf-8")
         print(f"Failures saved to: {failures_path}")
 
-    if args.build_html:
+    all_failed = bool(failures) and len(failures) == len(image_ids)
+    if args.build_html and not all_failed:
         build_xai_results_webpage(path_results, evaluation_dir=path_evaluations)
 
     print(f"Computed images this run: {len(image_ids) - len(failures) - skipped_images}")
@@ -2170,6 +2171,8 @@ def run(args):
     from run_timing import report_timing
     report_timing(path_results, path_evaluations, image_timings, model_load_sec,
                   time.perf_counter() - run_started, skipped=skipped_images, failed=len(failures))
+    if all_failed:
+        raise SystemExit(f"All {len(failures)} images failed; first error: {failures[0]['error'][:500]}")
 
 
 def parse_args():

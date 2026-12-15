@@ -109,8 +109,11 @@ scored on the CPU, and NMS handles one image at a time. `--gpu-pipeline` does al
 
 - **Same scores:** for every image, both paths are compared on eight masks first. The log says
   `YOLO GPU pipeline on (cuda:0): largest score difference ...`. Above 0.001, that image uses the default path.
-- **Fallback to expect:** single-colour backgrounds (`black`, `gray`, `white`, `noise`) on images whose longer side is
-  not 640, because OpenCV rounds resized byte images in its own way. `full` and `blurred` are not affected.
+- **If it stays off:** the log says `YOLO GPU pipeline off` with the reason, and the run continues on the default path.
+- **Ultralytics version:** 8.3 and 8.4 give different YOLO scores, with or without this option. The default NMS IoU is
+  0.7 in 8.3 and 0.5 in 8.4, the maximum detections are 300 and 1000, and 8.4 converts images to whole pixel values
+  first. Use one version for a whole study. The `pipeline on` line shows the values in use; the version is printed by
+  `python -c "import ultralytics; print(ultralytics.__version__)"`.
 - **Resume:** the option is not part of the run signature, so it can be switched on in an existing folder.
 - **Measured** on an Apple GPU, budget 200, all methods with h-Shap and EAC: 175 s to 73 s for one image, identical maps.
 

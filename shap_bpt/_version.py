@@ -12,7 +12,7 @@ Bump __version__ and add a line above whenever shap_bpt/bpt.pyx or shap_bpt/shap
 the extension on each CPU type (ARM and x86).
 """
 __version__ = '1.1'
-__release_name__ = 'ShapBPT with SAM guidance 1.1 (wider label bitsets, configurable penalty), updated 2026-11-17'
+__release_name__ = 'ShapBPT with SAM guidance 1.1 (wider label bitsets, configurable penalty), updated 2026-12-02'
 
 
 def build_info():

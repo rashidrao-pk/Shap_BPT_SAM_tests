@@ -98,8 +98,8 @@ suptitle, since it may differ from the selected attribute.
 Outputs keep attributes separate:
 
 ```text
-results/explanations/OC_CelebA/<partition-folder>/Brown_Hair/bg_full_B1000/<image-id>/
-results/evaluations/OC_CelebA/<partition-folder>/Brown_Hair/bg_full_B1000/
+results/explanations/CelebAHQ/CelebA-CNN/<partition-folder>/Brown_Hair/bg_full_B1000/<image-id>/
+results/evaluations/CelebAHQ/CelebA-CNN/<partition-folder>/Brown_Hair/bg_full_B1000/
 ```
 
 ## Model and ground-truth matching

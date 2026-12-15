@@ -1578,9 +1578,13 @@ def prepare_inputs(project_root, config, args):
     if args.output_dir:
         output_root = rooted(args.output_dir)
     else:
-        output_root = output_path(config, "explanations", project_root)
-        output_root = output_root / "OD_yolo" / partition_files.run_label(
-            data["mask_dir_final"], partition_files.tag_of(compact_stage))
+        import results_layout
+        # results/explanations/MSCOCO/YOLO/<partitions>/...; a run of the old OD_yolo/ layout moves there.
+        label = partition_files.run_label(data["mask_dir_final"], partition_files.tag_of(compact_stage))
+        explanations = output_path(config, "explanations", project_root)
+        results_layout.move_run_label(explanations, output_path(config, "evaluations", project_root),
+                                      "OD_yolo", label, args.model, dry_run=getattr(args, "dry_run", False))
+        output_root = results_layout.model_root(explanations, "OD_yolo", args.model) / label
     auc_folder = f"_auc_{args.auc_bg_type}" if args.auc_bg_type not in {None, args.bg_type} else ""
     output_root = output_root / f"bg_{args.bg_type}{auc_folder}_B{args.max_evals}{guide_options.folder_suffix(args)}"
     return {"partition_dir": partition_dir, "image_dir": image_dir, "compact_stage": compact_stage,

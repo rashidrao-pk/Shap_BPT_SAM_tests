@@ -15,6 +15,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src/scripts/explanations'))
 import experiment_common as common
+import results_layout
 from model_adapters import detection_scores, read_class_names
 
 
@@ -151,7 +152,9 @@ class ModelExplanationTest(unittest.TestCase):
                 runtime.assert_not_called()
                 self.assertEqual(result['records'][0]['image_id'], image_id)
                 self.assertEqual(result['methods'], ['BPT', 'SAM_c', 'SAM_c_kernelshap'])
-                self.assertIn(kind, str(result['run_dir']))
+                dataset_folder, model_folder = results_layout.RESULT_FOLDERS[kind]
+                self.assertEqual(result['run_dir'].parents[2].name, dataset_folder)
+                self.assertEqual(result['run_dir'].parents[1].name, model_folder)
                 self.assertFalse((root / 'explanations').exists())
 
     def test_mask_background_averaging(self):

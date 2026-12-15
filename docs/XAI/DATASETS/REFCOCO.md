@@ -98,8 +98,8 @@ The run ends with its leaderboard (`winner.md`). Across datasets, RefCOCO is the
 ## Outputs and resume
 
 ```text
-<output.explanations>/VL_RefCOCO/<partition-folder>/bg_full_B1000/<record-id>/
-<output.evaluations>/VL_RefCOCO/<partition-folder>/bg_full_B1000/
+<output.explanations>/RefCOCO/CLIP/<partition-folder>/bg_full_B1000/<record-id>/
+<output.evaluations>/RefCOCO/CLIP/<partition-folder>/bg_full_B1000/
 ```
 
 Repeat the same command to resume: completed records are skipped.

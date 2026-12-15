@@ -27,8 +27,8 @@ For black background and budget 500, OD_yolo uses:
 
 ```text
 <output.partitions>/MSCOCO_sam2_large_254_refined_200/
-<output.explanations>/OD_yolo/MSCOCO_sam2_large_62_refined_200/bg_full_B500/139/
-<output.evaluations>/OD_yolo/MSCOCO_sam2_large_62_refined_200/bg_full_B500/xai_results_report.html
+<output.explanations>/MSCOCO/YOLO/MSCOCO_sam2_large_62_refined_200/bg_full_B500/139/
+<output.evaluations>/MSCOCO/YOLO/MSCOCO_sam2_large_62_refined_200/bg_full_B500/xai_results_report.html
 <output.evaluations>/previews/MSCOCO_sam2_large_254_refined_200/000000000139.png
 ```
 
@@ -38,8 +38,45 @@ the original per-image images. Reports link across the two roots.
 
 Older `data.masks_path` + `data.mask_dir` and `output.dir` + `output.folder`
 configs remain readable through a shared compatibility helper. New keys take
-precedence. Existing files are not moved. Resync the scripts and configs together
+precedence. Resync the scripts and configs together
 before starting a new EPITO process; an already-running job keeps its loaded paths.
+
+## Dataset and model folders
+
+Results are grouped by dataset, then by explained model:
+
+```text
+<output.explanations>/<dataset>/<model>/<partitions>/bg_<background>_B<budget>/<image-id>/
+<output.evaluations>/<dataset>/<model>/<partitions>/bg_<background>_B<budget>/
+```
+
+| Dataset folder | Model folder (runner) |
+| --- | --- |
+| `MSCOCO` | `YOLO` (`OD_yolo`), `DETR` (`OD_DETR`) |
+| `ImageNet` | `ResNet50` (`OC_ResNet`), `VGG16` (`OC_VGG`), `ViT-B16` (`OC_ViT`) |
+| `CAMO` | `ViT-B16` (`COD_ViT`) |
+| `CelebAHQ` | `CelebA-CNN` (`OC_CelebA`) |
+| `BUSI` | `SigLIP` (`OC_BUSI`) |
+| `PartImageNet`, `FunnyBirds`, `PACO` | `ResNet50` |
+| `KvasirSEG` | `ViT` |
+| `ISIC2018` | `EfficientNet-B0` |
+| `DOTA` | `YOLO-OBB` (`OD_DOTA`) |
+| `RefCOCO` | `CLIP` (`VL_RefCOCO`) |
+
+Other detector weights get their own folder: `--model yolo11m` writes to `MSCOCO/yolo11m`.
+The table lives in `src/scripts/explanations/results_layout.py`. Budget studies keep their own folders.
+
+Runs saved under the old `<runner>/` folders are moved, not recomputed. A runner moves its own partitions folder when
+it starts; to move everything at once:
+
+```bash
+python src/scripts/explanations/results_layout.py --config MSCOCO_epito --dry-run   # only lists the moves
+python src/scripts/explanations/results_layout.py --config MSCOCO_epito
+```
+
+Do this only when no job started with the older code is still running: such a job keeps writing to the old folder.
+If the new folder already exists, the old one is left in place and reported. HTML reports made before the move
+have broken image links until the report is rebuilt by the runner.
 
 ## Commands
 

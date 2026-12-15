@@ -56,11 +56,11 @@ class ODYoloTest(unittest.TestCase):
         inputs = od.prepare_inputs(self.root, self.config, self.args())
         self.assertEqual(inputs['image_ids'], ['000000000001', '000000000002'])
         self.assertEqual(inputs['methods'], ['BPT', 'SAM_c', 'SAM_c_kernelshap'])
-        self.assertEqual(inputs['output_root'], self.root / 'output/OD_yolo' / self.folder.name / 'bg_full_B500')
+        self.assertEqual(inputs['output_root'], self.root / 'output/MSCOCO/YOLO' / self.folder.name / 'bg_full_B500')
 
     def test_background_budget_paths_and_override(self):
         inputs = od.prepare_inputs(self.root, self.config, self.args('--bg-type', 'black', '--max-evals', '500'))
-        self.assertEqual(inputs['output_root'], self.root / 'output/OD_yolo' / self.folder.name / 'bg_black_B500')
+        self.assertEqual(inputs['output_root'], self.root / 'output/MSCOCO/YOLO' / self.folder.name / 'bg_black_B500')
         override = self.root / 'custom'
         inputs = od.prepare_inputs(self.root, self.config,
                                    self.args('--bg-type', 'white', '--max-evals', '50', '--output-dir', str(override)))
@@ -75,8 +75,8 @@ class ODYoloTest(unittest.TestCase):
         inputs = od.prepare_inputs(self.root, self.config, self.args('--bg-type', 'black'))
         run = inputs['output_root']
         evaluations = inputs['evaluation_root']
-        self.assertEqual(run, self.root / 'explanations/OD_yolo' / self.folder.name / 'bg_black_B500')
-        self.assertEqual(evaluations, self.root / 'evaluations/OD_yolo' / self.folder.name / 'bg_black_B500')
+        self.assertEqual(run, self.root / 'explanations/MSCOCO/YOLO' / self.folder.name / 'bg_black_B500')
+        self.assertEqual(evaluations, self.root / 'evaluations/MSCOCO/YOLO' / self.folder.name / 'bg_black_B500')
         image_folder = run / '1'
         image_folder.mkdir(parents=True)
         preview = image_folder / '000000000001_xai_results.png'

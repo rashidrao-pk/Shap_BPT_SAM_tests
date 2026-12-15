@@ -124,13 +124,13 @@ Kernel SHAP budgets, plotting controls, and fail-fast behavior.
 Default outputs use `output.explanations`, then:
 
 ```text
-OD_yolo/<mask_dir_final>/bg_<background>_B<max-evals>/
+MSCOCO/YOLO/<mask_dir_final>/bg_<background>_B<max-evals>/
 ```
 
 For example, black background and budget 500 save to:
 
 ```text
-OD_yolo/MSCOCO_sam2_large_62_refined_200/bg_full_B500/139/000000000139_xai_results.png
+MSCOCO/YOLO/MSCOCO_sam2_large_62_refined_200/bg_full_B500/139/000000000139_xai_results.png
 ```
 
 There are no extra method, YOLO-model, or experiment-ID folders. The selected
@@ -142,7 +142,7 @@ other settings with the same background and budget.
 Explanation folders contain `run_info.json`, predictions, GT, attribution images,
 per-image curves, and a resume CSV cache. Aggregate metrics/plots and
 `xai_results_report.html` are written under `output.evaluations`, mirroring the
-same `OD_yolo/<partition-folder>/bg_<value>_B<budget>` run path. The HTML report
+same `MSCOCO/YOLO/<partition-folder>/bg_<value>_B<budget>` run path. The HTML report
 links back to the per-image explanation files. Existing complete images are skipped by default;
 `--no-resume` recomputes them. Use a distinct output directory for changes to
 method sets, custom weights, or other settings you want to compare independently.

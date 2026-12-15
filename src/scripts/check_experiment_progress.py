@@ -17,6 +17,7 @@ import argparse
 import html
 import json
 import re
+import sys
 from pathlib import Path
 
 import pandas as pd
@@ -404,8 +405,9 @@ def summarize_experiment(results_dir: Path, expected_ids: set[str], methods: lis
             except (ValueError, KeyError, TypeError):
                 pass
     failed_ids &= image_ids - set(complete_images)
-    runner = run_info.get('runner') or next((part.name for part in results_dir.parents
-                                            if part.name.startswith(('OD_', 'OC_', 'COD_'))), experiment_name)
+    sys.path.insert(0, str(Path(__file__).resolve().parent / 'explanations'))
+    from results_layout import runner_of
+    runner = run_info.get('runner') or runner_of(results_dir) or experiment_name
     partition = Path(run_info.get('masks_base_path', '')).name
 
     summary = {

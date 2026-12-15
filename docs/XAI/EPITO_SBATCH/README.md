@@ -161,6 +161,6 @@ tail -f logs/XAI_JOBID.out logs/XAI_JOBID.err
 python src/scripts/check_experiment_progress.py --results-root results/explanations
 ```
 
-Replace `JOBID` with the submitted job ID. Shared BUSI runs are included under `results/explanations/OC_BUSI`.
+Replace `JOBID` with the submitted job ID. Shared BUSI runs are included under `results/explanations/BUSI/SigLIP`.
 
 After timeout, submit the identical command again. Completed images are skipped; an interrupted image repeats its XAI. Keep `--no-resume` out of continuation commands. `--no-heatmaps` suppresses individual map PNGs while retaining combined plots. AUC is enabled in the shared examples with 200 requested points. Architecture-specific methods that are unsupported are reported explicitly. See [resume details](../RESUME_EPITO.md).

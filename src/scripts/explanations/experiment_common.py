@@ -280,7 +280,14 @@ def prepare_inputs(kind, args):
         raise ValueError(f'{kind} supports --model {MODEL_NAMES[kind]}')
     # Non-greedy compact files share the partition folder, so their results get the tag in the folder name.
     label = partition_files.run_label(folder.name, partition_files.tag_of(compact_stage))
-    base = resolve_path(args.output_dir) if args.output_dir else output_path(config, 'explanations') / kind / label
+    if args.output_dir:
+        base = resolve_path(args.output_dir)
+    else:
+        import results_layout
+        # results/explanations/<dataset>/<model>/<partitions>/...; a run of the old <runner>/ layout moves there.
+        results_layout.move_run_label(output_path(config, 'explanations'), output_path(config, 'evaluations'),
+                                      kind, label, args.model, dry_run=getattr(args, 'dry_run', False))
+        base = results_layout.model_root(output_path(config, 'explanations'), kind, args.model) / label
     if kind == 'OC_CelebA':
         attribute_folder = args.attribute or ('Brown_Hair' if args.target_class is None else f'class_{args.target_class}')
         if not attribute_folder.replace('_', '').isalnum():

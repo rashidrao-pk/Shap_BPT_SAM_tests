@@ -14,16 +14,18 @@ python src/scripts/explanations/OD_yolo.py \
 
 The same command for each SAM model (`--sam`, its folder from the generator) and each saved compact file (`--compact-strategy`). Without `--compact-strategy`, the config's default `split` is used. Results of `split` go to `<partition-folder>_split`; each run prints `Partitions: ... | compact file: ...` first.
 
+[src/scripts/explanations/OD_yolo.py](/src/scripts/explanations/OD_yolo.py)
+
 ```bash
 # SAM-1 ViT-B, greedy compact partitions
 python src/scripts/explanations/OD_yolo.py \
   --config MSCOCO_epito --sam sam1 --compact-strategy greedy --model yolo11s --show_gt --limit 1 \
-  --max-evals 1000 --bg-type full --no-heatmaps
+  --max-evals 1000 --bg-type full --no-heatmaps --verbose-level medium
 
 # SAM-1 ViT-B, split compact partitions
 python src/scripts/explanations/OD_yolo.py \
   --config MSCOCO_epito --sam sam1 --compact-strategy split --model yolo11s --show_gt --limit 1 --show-gt \
-  --max-evals 1000 --bg-type full --no-heatmaps
+  --max-evals 1000 --bg-type full --no-heatmaps --verbose-level medium
 
 # SAM-2 Large, greedy compact partitions
 python src/scripts/explanations/OD_yolo.py \
@@ -32,8 +34,8 @@ python src/scripts/explanations/OD_yolo.py \
 
 # SAM-2 Large, split compact partitions
 python src/scripts/explanations/OD_yolo.py \
-  --config MSCOCO_epito --sam sam2 --compact-strategy split --model yolo11s --show_gt --limit 1 \
-  --max-evals 1000 --bg-type full --explain_all --no-heatmaps --extra-methods hshap hshap-cs eac
+  --config MSCOCO_epito --sam sam2 --compact-strategy split --model yolo11s --show_gt \
+  --max-evals 5000 --bg-type full --explain_all --no-heatmaps --extra-methods hshap hshap-cs eac --verbose-level medium --limit 1
 ```
 
 For all options, the output layout, and how the explained class is chosen, see the [YOLO guide](OD_yolo.md).
@@ -63,8 +65,8 @@ Drop `--local-files-only` if the weights are not cached yet. DETR needs `transfo
 ## Outputs and resume
 
 ```text
-<output.explanations>/OD_DETR/<partition-folder>/bg_full_B1000/<image-id>/
-<output.evaluations>/OD_DETR/<partition-folder>/bg_full_B1000/
+<output.explanations>/MSCOCO/DETR/<partition-folder>/bg_full_B1000/<image-id>/
+<output.evaluations>/MSCOCO/DETR/<partition-folder>/bg_full_B1000/
 ```
 
 Repeat the same command to resume: completed images are skipped. Individual method images are not saved by default (`--heatmaps` adds them; `--no-heatmaps` is accepted and changes nothing); the combined plots and numeric results are always kept. With `--show-gt`, the separate GT figure `<id>_gt.png` is saved only with `--gt-png`.

@@ -120,6 +120,6 @@ folder. Generate those partitions first. For other models and experiment
 settings, see [the experiment matrix](../../README_exp_epito.md).
 
 Results are saved under `output.explanations` as
-`OD_yolo/<mask_dir_final>/bg_<background>_B<max-evals>/`.
+`MSCOCO/YOLO/<mask_dir_final>/bg_<background>_B<max-evals>/`.
 For example, `--bg-type full --max-evals 500` uses `bg_full_B500`.
 Use `exit` when finished to release the GPU allocation.

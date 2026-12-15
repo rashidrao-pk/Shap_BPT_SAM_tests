@@ -26,7 +26,7 @@ python src/scripts/explanations/OC_KvasirSEG.py --config KvasirSEG_epito --sam m
 For YOLO, Ultralytics' own preprocess (CPU), inference (GPU) and NMS (CPU) times are used. For the other models, `model.predict_batch` includes the adapter's preprocessing. To summarise a whole run, with hints on what to try:
 
 ```bash
-python src/scripts/explanations/timing_report.py results/explanations/OD_yolo/MSCOCO_sam2_large_254_compact-sam_200_split/bg_full_B1000
+python src/scripts/explanations/timing_report.py results/explanations/MSCOCO/YOLO/MSCOCO_sam2_large_254_compact-sam_200_split/bg_full_B1000
 ```
 
 All runners default to **`--bg-type full`**, averaging black, gray, white, blurred and noise replacements. New results use `bg_full_B<budget>` folders.
@@ -156,8 +156,8 @@ for ImageNet and CAMO also accept `--show_gt`. See [GT formats and mapping](GROU
 Outputs follow the same layout for every runner:
 
 ```text
-<output.explanations>/<runner>/<partition-folder>/bg_full_B50/<image-id>/
-<output.evaluations>/<runner>/<partition-folder>/bg_full_B50/
+<output.explanations>/<dataset>/<model>/<partition-folder>/bg_full_B50/<image-id>/
+<output.evaluations>/<dataset>/<model>/<partition-folder>/bg_full_B50/
 ```
 
 Per-image outputs include predictions, three attribution maps (NPZ), optional

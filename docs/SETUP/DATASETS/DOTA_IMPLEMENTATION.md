@@ -353,8 +353,8 @@ python src/scripts/explanations/OD_DOTA.py \
 Outputs, per `docs/OUTPUT_PATHS.md` conventions:
 
 ```text
-<output.explanations>/OD_DOTA/<partition-folder>/bg_full_B1000/<tile-id>/
-<output.evaluations>/OD_DOTA/<partition-folder>/bg_full_B1000/
+<output.explanations>/DOTA/YOLO-OBB/<partition-folder>/bg_full_B1000/<tile-id>/
+<output.evaluations>/DOTA/YOLO-OBB/<partition-folder>/bg_full_B1000/
 ```
 
 Repeating the command resumes. `--dry-run` must validate inputs without loading models.
@@ -396,7 +396,7 @@ python src/scripts/explanations/evaluate_road.py \
 
 ```bash
 python src/scripts/explanations/xai_leaderboard.py dataset \
-  results/evaluations/OD_DOTA/DOTA_sam2_tiny_62_compact-sam_200/bg_full_B1000
+  results/evaluations/DOTA/YOLO-OBB/DOTA_sam2_tiny_62_compact-sam_200/bg_full_B1000
 python src/scripts/explanations/xai_leaderboard.py all --budget 1000 --bg-type full
 ```
 

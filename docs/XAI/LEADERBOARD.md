@@ -24,7 +24,7 @@ To rebuild it for a finished run, including an `OD_yolo` run:
 
 ```bash
 python src/scripts/explanations/xai_leaderboard.py dataset \
-  results/evaluations/COD_ViT/CAMO_sam2_tiny_62_compact-sam_50/bg_full_B1000
+  results/evaluations/CAMO/ViT-B16/CAMO_sam2_tiny_62_compact-sam_50/bg_full_B1000
 ```
 
 ## Across datasets and domains
@@ -33,7 +33,7 @@ python src/scripts/explanations/xai_leaderboard.py dataset \
 python src/scripts/explanations/xai_leaderboard.py all --budget 1000 --bg-type full
 ```
 
-It reads every `results/evaluations/<runner>/<partitions>/bg_<type>_B<budget>/auc_results_all_images_current_run.csv` and writes to `results/evaluations/xai_leaderboard/`:
+It reads every `results/evaluations/<dataset>/<model>/<partitions>/bg_<type>_B<budget>/auc_results_all_images_current_run.csv` and writes to `results/evaluations/xai_leaderboard/`:
 
 | File | Content |
 | --- | --- |

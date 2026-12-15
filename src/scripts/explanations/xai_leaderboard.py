@@ -2,7 +2,7 @@
 """Which XAI method wins: in one finished run, or across every dataset and domain.
 
 One run (also written automatically at the end of every explanation run):
-    python src/scripts/explanations/xai_leaderboard.py dataset results/evaluations/COD_ViT/<partitions>/bg_full_B1000
+    python src/scripts/explanations/xai_leaderboard.py dataset results/evaluations/CAMO/ViT-B16/<partitions>/bg_full_B1000
 
 Every finished run under results/evaluations:
     python src/scripts/explanations/xai_leaderboard.py all --budget 1000 --bg-type full
@@ -290,8 +290,11 @@ def dataset_report(frame, output_dir, title='this run', save_plots=True):
 # ---------------------------------------------------------------- every run
 
 def find_runs(root, budget=None, bg_type=None):
+    """Runs under <root>/<dataset>/<model>/<partitions>/bg_*_B*, and old ones under <root>/<runner>/<partitions>/."""
     runs = []
-    for path in sorted(Path(root).glob(f'*/*/bg_*_B*/{TABLE}')):
+    tables = [(path, True) for path in Path(root).glob(f'*/*/*/bg_*_B*/{TABLE}')]
+    tables += [(path, False) for path in Path(root).glob(f'*/*/bg_*_B*/{TABLE}')]
+    for path, nested in sorted(tables):
         match = RUN_FOLDER.match(path.parent.name)
         if not match:
             continue
@@ -300,8 +303,8 @@ def find_runs(root, budget=None, bg_type=None):
         if bg_type is not None and match['bg'] != bg_type:
             continue
         partitions = path.parent.parent.name
-        dataset = partitions.split('_sam')[0]
-        runs.append({'runner': path.parent.parent.parent.name, 'partitions': partitions, 'dataset': dataset,
+        dataset = path.parents[3].name if nested else partitions.split('_sam')[0]
+        runs.append({'runner': path.parents[2].name, 'partitions': partitions, 'dataset': dataset,
                      'domain': DOMAINS.get(dataset, 'other'), 'bg_type': match['bg'],
                      'budget': int(match['budget']), 'table': path})
     return runs
@@ -333,7 +336,7 @@ def run_ranks(frame, methods):
 def all_report(root, output_dir, budget=None, bg_type=None, methods=None, save_plots=True):
     runs = find_runs(root, budget, bg_type)
     if not runs:
-        raise FileNotFoundError(f'No {TABLE} under {root}/<runner>/<partitions>/bg_*_B*')
+        raise FileNotFoundError(f'No {TABLE} under {root}/<dataset>/<model>/<partitions>/bg_*_B*')
     frames = [read_table(run['table']) for run in runs]
     selected = shared_methods(frames, methods)
     if len(selected) < 2:
@@ -481,7 +484,7 @@ def main(argv=None):
     args = parser().parse_args(argv)
     if args.command == 'dataset':
         folder = args.folder
-        title = ' / '.join(folder.resolve().parts[-3:])
+        title = ' / '.join(folder.resolve().parts[-4:])
         result = dataset_report(read_table(folder / TABLE), args.output_dir or folder, title, args.save_plots)
         if result is None:
             raise ValueError(f'{folder / TABLE}: needs at least two methods')

@@ -65,8 +65,8 @@ LRP is reported as `unsupported` for this ViT, with no substitute map. All other
 ## Outputs and resume
 
 ```text
-<output.explanations>/OC_KvasirSEG/<partition-folder>/bg_full_B1000/<image-id>/
-<output.evaluations>/OC_KvasirSEG/<partition-folder>/bg_full_B1000/
+<output.explanations>/KvasirSEG/ViT/<partition-folder>/bg_full_B1000/<image-id>/
+<output.evaluations>/KvasirSEG/ViT/<partition-folder>/bg_full_B1000/
 ```
 
 Repeat the same command to resume: completed images are skipped. Individual method images are not saved by default (`--heatmaps` adds them; `--no-heatmaps` is accepted and changes nothing); the combined plots and numeric results are always kept. With `--show-gt`, the separate GT figure `<id>_gt.png` is saved only with `--gt-png`.

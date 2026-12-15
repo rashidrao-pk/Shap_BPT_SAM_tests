@@ -2,7 +2,7 @@
 """Summarise the per-image <id>_timing.json files of an XAI run: where the time goes and what is GPU, CPU or disk.
 
     python src/scripts/explanations/timing_report.py \
-      results/explanations/OD_yolo/MSCOCO_sam2_large_254_compact-sam_200_split/bg_full_B1000
+      results/explanations/MSCOCO/YOLO/MSCOCO_sam2_large_254_compact-sam_200_split/bg_full_B1000
 
 Prints the GPU/CPU/IO split, the steps with the largest own time per image (what to speed up first), and writes
 timing_report.csv / timing_report.md next to the images. Steps nested under a method (e.g.

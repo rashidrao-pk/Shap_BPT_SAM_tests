@@ -171,7 +171,7 @@ def run_folder(tmp_path):
         'model': {'checkpoint': str(checkpoint)},
         'output': {'partitions': str(parts.parent), 'explanations': str(tmp_path / 'e'),
                    'evaluations': str(tmp_path / 'v')}}))
-    folder = tmp_path / 'e/OC_KvasirSEG' / parts.name / 'bg_full_B100/a'
+    folder = tmp_path / 'e/KvasirSEG/ViT' / parts.name / 'bg_full_B100/a'
     folder.mkdir(parents=True)
     np.savez_compressed(folder / 'a_attributions.npz', Good=truth[None], Reversed=-truth[None])
     (folder / 'a_predictions.json').write_text(json.dumps({'predicted_class_id': 1}))
@@ -189,7 +189,7 @@ def test_finished_run_is_scored_from_saved_attributions(tmp_path):
     assert [item['method'] for item in summary] == ['Good', 'Reversed']
     assert summary[0]['gap_mean'] > summary[1]['gap_mean']
     assert (folder / 'a_road.json').is_file()
-    table = tmp_path / 'v/OC_KvasirSEG/KvasirSEG_test/bg_full_B100'
+    table = tmp_path / 'v/KvasirSEG/ViT/KvasirSEG_test/bg_full_B100'
     assert len(list(csv.DictReader((table / 'road_results.csv').open()))) == 2
     assert (table / 'road_summary.csv').is_file()
 
@@ -239,7 +239,7 @@ def auc_table(path, rows):
 
 def test_road_scores_are_added_to_both_auc_tables(tmp_path):
     config, folder = run_folder(tmp_path)
-    evaluations = tmp_path / 'v/OC_KvasirSEG/KvasirSEG_test/bg_full_B100'
+    evaluations = tmp_path / 'v/KvasirSEG/ViT/KvasirSEG_test/bg_full_B100'
     rows = [{'image_id': 'a', 'method': 'Good', 'auc_ins': '0.912345678901234'},
             {'image_id': 'a', 'method': 'Reversed', 'auc_ins': '0.1'},
             {'image_id': 'a', 'method': 'GradCAM', 'auc_ins': '0.5'}]
@@ -273,3 +273,13 @@ def test_partial_road_run_keeps_earlier_road_scores(tmp_path):
 def test_missing_auc_table_is_reported_not_created(tmp_path):
     assert evaluate_road.merge_into_auc_table([], tmp_path / 'none.csv') is None
     assert not (tmp_path / 'none.csv').exists()
+
+
+def test_run_of_the_old_layout_is_moved_and_scored(tmp_path):
+    config, folder = run_folder(tmp_path)
+    old = tmp_path / 'e/OC_KvasirSEG' / folder.parents[1].name
+    old.parent.mkdir(parents=True)
+    folder.parents[1].rename(old)  # A run saved under <runner>/ before the dataset/model layout.
+    evaluate_road.run(arguments(config), adapter=Adapter())
+    assert (folder / 'a_road.json').is_file()
+    assert not (tmp_path / 'e/OC_KvasirSEG').exists()

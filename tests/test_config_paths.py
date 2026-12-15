@@ -93,7 +93,7 @@ class ConfigPathsTest(unittest.TestCase):
                                    results_dir=None, bg_type='black', max_evals=500)
             self.assertEqual(experiment_progress.resolve_results_root(root, args), root / 'x')
             self.assertEqual(experiment_progress.resolve_masks_base_path(root, args), root / 'p/dataset')
-            run = root / 'x/OD_yolo/dataset/bg_black_B500'
+            run = root / 'x/MSCOCO/YOLO/dataset/bg_black_B500'
             run.mkdir(parents=True)
             (run / 'run_info.json').write_text('{}')
             self.assertEqual(experiment_progress.discover_experiment_dirs(root / 'x', None), [run])

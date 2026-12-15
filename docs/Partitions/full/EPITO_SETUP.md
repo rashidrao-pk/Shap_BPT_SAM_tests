@@ -233,3 +233,22 @@ curl -fL --retry 3 \
 
 Setup is complete. For subsequent sessions, use [EPITO.md](EPITO.md).
 For partition generation, use [SAM_Exps.md](SAM_Exps.md).
+
+## 8. Faster PyTorch for CNN models
+
+EPITO's PyTorch in `/opt/pytorch-v2.7.1` was built without cuDNN, NVIDIA's library for fast convolutions. YOLO11s reaches only 135 images/s on the A100 with it (an Apple laptop GPU: about 230). On an epito GPU node, from the repository root:
+
+```bash
+bash src/hpc/setup_epito_cudnn.sh
+```
+
+This creates `pt_312_sam_cudnn` with the official PyTorch 2.10 and torchvision 0.25. All other packages are read from `pt_312_sam`, which is not changed. The last lines print the cuDNN version and the new YOLO speed. Use it like this:
+
+```bash
+unset PYTHONPATH   # the interactive setup points it at /opt, which would hide the new PyTorch
+source /beegfs/home/mrashid/pt_312_sam_cudnn/bin/activate
+# In batch jobs:
+sbatch --export=ALL,SAM_ENV=/beegfs/home/mrashid/pt_312_sam_cudnn,CHAIN_LEFT=70 src/hpc/run_xai_budgets.sbatch ...
+```
+
+Use one environment for a whole study. Scores can differ slightly between PyTorch builds, runtimes differ a lot, and resume does not notice the change.

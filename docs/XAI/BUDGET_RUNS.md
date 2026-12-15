@@ -30,6 +30,7 @@ sbatch --export=ALL,CHAIN_LEFT=40 src/hpc/run_xai_budgets.sbatch --budgets 3000 
 - A batch job keeps running when your terminal or the login node disconnects.
 - **Time limit:** each job has 6 hours. Two minutes before the end, it records where it stopped. `CHAIN_LEFT=40` makes each job queue its own follow-up, up to 40 more jobs, which continues from there. When every budget is done, the driver cancels the waiting follow-up.
 - **Errors:** if a budget fails twice in a row with an error (not a time limit), the chain stops so it doesn't waste allocations. Read the log, fix the error, and submit again.
+- **Faster on EPITO:** add `SAM_ENV=/beegfs/home/mrashid/pt_312_sam_cudnn` to `--export`, after [installing PyTorch with cuDNN](../Partitions/full/EPITO_SETUP.md#8-faster-pytorch-for-cnn-models).
 - Without `CHAIN_LEFT`, one 6-hour job runs; submit the same command again to continue.
 
 Watch it:

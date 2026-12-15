@@ -110,10 +110,10 @@ scored on the CPU, and NMS handles one image at a time. `--gpu-pipeline` does al
 - **Same scores:** for every image, both paths are compared on eight masks first. The log says
   `YOLO GPU pipeline on (cuda:0): largest score difference ...`. Above 0.001, that image uses the default path.
 - **If it stays off:** the log says `YOLO GPU pipeline off` with the reason, and the run continues on the default path.
-- **Ultralytics version:** 8.3 and 8.4 give different YOLO scores, with or without this option. The default NMS IoU is
-  0.7 in 8.3 and 0.5 in 8.4, the maximum detections are 300 and 1000, and 8.4 converts images to whole pixel values
-  first. Use one version for a whole study. The `pipeline on` line shows the values in use; the version is printed by
-  `python -c "import ultralytics; print(ultralytics.__version__)"`.
+- **Ultralytics version:** the two cluster environments give different YOLO scores, with or without this option, so do
+  not mix their results. `pt_312_sam` (ARM, EPITO) has 8.4.115: NMS IoU 0.7, floating-point images kept.
+  `pt_312_sam_x86` has 8.4.215: NMS IoU 0.5, images converted to whole pixel values first. The `pipeline on` line shows
+  the NMS settings in use.
 - **Resume:** the option is not part of the run signature, so it can be switched on in an existing folder.
 - **Measured** on an Apple GPU, budget 200, all methods with h-Shap and EAC: 175 s to 73 s for one image, identical maps.
 

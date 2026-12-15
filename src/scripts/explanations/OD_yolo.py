@@ -1793,6 +1793,15 @@ def run(args):
                 input_data["background_image_set"],
                 aggregate=args.class_aggregation,
             )
+            gpu_pipeline = None
+            if args.gpu_pipeline:
+                import yolo_gpu
+                gpu_pipeline, message = yolo_gpu.build(model, input_data["image_to_explain"],
+                                                       input_data["background_image_set"], predict_masked,
+                                                       aggregate=args.class_aggregation)
+                tqdm.write(f"{image_id}: {message}")
+                if gpu_pipeline is not None:
+                    predict_masked = gpu_pipeline.predict
             explainer = shap_bpt.Explainer(
                 predict_masked,
                 input_data["image_to_explain"],
@@ -1809,6 +1818,10 @@ def run(args):
                                              bg_type=args.auc_bg_type)[2]
                 auc_predict = make_predict_yolo_masked(model, input_data["image_to_explain"], auc_backgrounds,
                                                        aggregate=args.class_aggregation)
+                if gpu_pipeline is not None:
+                    auc_pipeline, _ = yolo_gpu.build(model, input_data["image_to_explain"], auc_backgrounds,
+                                                     auc_predict, aggregate=args.class_aggregation)
+                    auc_predict = auc_pipeline.predict if auc_pipeline is not None else auc_predict
                 keep_all = np.ones(input_data["image_to_explain"].shape[:2], dtype=bool)
                 auc_f_S, auc_f_0 = (float(score) for score in auc_predict(np.stack([keep_all, ~keep_all]))[:, predicted_cls])
             input_data["explained_class"] = class_names[predicted_cls]
@@ -1942,6 +1955,8 @@ def run(args):
                 comparison_args.model_batch_size = args.eval_batch_size
                 scoring_adapter = SimpleNamespace(predict_batch=lambda images: predict_yolo_batch(
                     model, images, num_classes=yolo_class_count(model), aggregate=args.class_aggregation))
+                if gpu_pipeline is not None:
+                    scoring_adapter.predict_batch = gpu_pipeline.predict_images  # LIME
                 with timer.step("load_partitions", "io"):
                     _, sam_labels = uts2.load_refine_partitions(
                         input_data['image_to_explain'], str(masks_base_path), image_id,
@@ -2072,6 +2087,7 @@ def run(args):
                 **xai_timing.device_info(), 'runner': 'OD_yolo', 'budget': args.max_evals,
                 'eval_batch_size': args.eval_batch_size, 'auc_batch_size': args.auc_batch_size,
                 'auc_num_samples': args.auc_num_samples if args.compute_auc else None,
+                'gpu_pipeline': gpu_pipeline is not None,
                 'background_replacements': len(input_data['background_image_set']),
                 'methods': list(shap_values), 'image_shape': list(input_data['image_to_explain'].shape)})
             image_timings.append({'image_id': image_id,
@@ -2174,6 +2190,9 @@ def parse_args():
         help="Directory for YOLO checkpoint cache. Default: src/notebooks/checkpoints.",
     )
     parser.add_argument("--device", default=None, choices=["auto", "cpu", "cuda", "mps"], help="Override config device.")
+    parser.add_argument("--gpu-pipeline", action="store_true",
+                        help="Build the masked images, letterbox and run NMS on the GPU too. Same scores: every image is "
+                             "checked against the default path, which is used if they differ.")
     parser.add_argument("--output-dir", default=None, help="Override output base; bg_<background>_B<max-evals> is created inside it.")
     parser.add_argument("--exp-no", default=None, help="Override experiment number, e.g. E1_1_4.")
     parser.add_argument("--no-budget-suffix", dest="budget_suffix", action="store_false", help="Omit budget suffix from experiment metadata (does not change output paths).")

@@ -15,11 +15,12 @@ from collections import defaultdict
 from pathlib import Path
 
 HINTS = {
+    'yolo.masked_batch (GPU)': 'already on the GPU (composition, network, NMS): a faster GPU',
     'inference (GPU)': 'GPU forward: larger --eval-batch-size / --auc-batch-size, half precision, or a faster GPU',
     'model.predict_batch (incl. preprocessing)': 'model call: larger batches; move preprocessing to the GPU',
-    'preprocess (CPU)': 'Ultralytics letterbox and to-tensor on the CPU: pass tensors already on the GPU',
-    'postprocess NMS (CPU)': 'NMS on the CPU: lower max_det or raise conf',
-    'compose_masked_images': 'np.where per mask x background on the CPU: compose on the GPU with torch',
+    'preprocess (CPU)': 'Ultralytics letterbox and to-tensor on the CPU: OD_yolo --gpu-pipeline',
+    'postprocess NMS (CPU)': 'NMS, one image at a time: OD_yolo --gpu-pipeline',
+    'compose_masked_images': 'np.where per mask x background on the CPU: OD_yolo --gpu-pipeline',
     'plots.single_maps': 'matplotlib: --no-heatmaps, or plot only some images',
     'plots.grids_and_curves': 'matplotlib: --no-plots for bulk runs',
     'plots.grids': 'matplotlib: --no-plots for bulk runs',

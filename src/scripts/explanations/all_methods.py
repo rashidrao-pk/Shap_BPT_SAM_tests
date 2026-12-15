@@ -163,6 +163,7 @@ def comparison_signature(args, legacy_no_heatmaps=False):
     import json
     import guide_options
     ignored = {'limit', 'image_ids', 'dry_run', 'resume', 'verbose', 'verbose_level', 'verbose_k', 'fail_fast',
+               'gpu_pipeline',  # Same scores, computed faster
                'partition_sam', 'partition_folder', 'partition_strategy'}  # Part of the output folder already
     if guide_options.is_default(args):
         ignored |= set(guide_options.DEFAULTS)  # v1 merge: completion markers from before these options stay valid.

@@ -283,6 +283,8 @@ python setup.py clean --all
 
 ## Verify installation:
 
+[shap_bpt/\_version.py](/shap_bpt/_version.py)
+
 ```sh
 python -c "import shap_bpt; print(shap_bpt.__version__); print(shap_bpt.__release_name__)"
 ```

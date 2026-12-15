@@ -94,6 +94,29 @@ python src/scripts/explanations/OD_yolo.py \
   --no-heatmaps
 ```
 
+### Faster: `--gpu-pipeline`
+
+By default only the YOLO network itself runs fully batched on the GPU. Masked images are built, letterboxed and
+scored on the CPU, and NMS handles one image at a time. `--gpu-pipeline` does all of this in batches on the GPU:
+
+| Step | Default | `--gpu-pipeline` |
+| --- | --- | --- |
+| Masked images, letterbox, normalisation | CPU | GPU |
+| YOLO network | GPU | GPU |
+| NMS | one image at a time | GPU, whole batch |
+| Class scores | CPU | GPU |
+| BPT construction, coalition masks, Shapley bookkeeping, plots, files | CPU | CPU |
+
+- **Same scores:** for every image, both paths are compared on eight masks first. The log says
+  `YOLO GPU pipeline on (cuda:0): largest score difference ...`. Above 0.001, that image uses the default path.
+- **Fallback to expect:** single-colour backgrounds (`black`, `gray`, `white`, `noise`) on images whose longer side is
+  not 640, because OpenCV rounds resized byte images in its own way. `full` and `blurred` are not affected.
+- **Resume:** the option is not part of the run signature, so it can be switched on in an existing folder.
+- **Measured** on an Apple GPU, budget 200, all methods with h-Shap and EAC: 175 s to 73 s for one image, identical maps.
+
+Keep `--eval-batch-size` fixed within a study: BPT and Shap-AA choose their next splits once per batch, so it changes
+their maps. `--auc-batch-size` and `--kernel-shap-batch-size` do not change which masks are scored.
+
 The default experiment runs exactly these methods, regardless of legacy
 `evaluation.methods` in the config:
 

@@ -23,7 +23,7 @@ python src/scripts/explanations/OC_KvasirSEG.py --config KvasirSEG_epito --sam m
 - **`slowest_own_time`:** the steps that cost the most on their own.
 - **`counters`:** coalitions, model images and model calls.
 
-For YOLO, Ultralytics' own preprocess (CPU), inference (GPU) and NMS (CPU) times are used. For the other models, `model.predict_batch` includes the adapter's preprocessing. To summarise a whole run, with hints on what to try:
+With `OD_yolo.py --gpu-pipeline`, the masked images, letterbox and NMS also run on the GPU and appear as one step, `yolo.masked_batch (GPU)` ([details](DATASETS/OD_yolo.md#faster---gpu-pipeline)). Otherwise, for YOLO, Ultralytics' own preprocess (CPU), inference (GPU) and NMS (CPU) times are used. For the other models, `model.predict_batch` includes the adapter's preprocessing. To summarise a whole run, with hints on what to try:
 
 ```bash
 python src/scripts/explanations/timing_report.py results/explanations/MSCOCO/YOLO/MSCOCO_sam2_large_254_compact-sam_200_split/bg_full_B1000
